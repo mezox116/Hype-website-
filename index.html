@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HYPE — Bombsquad Community</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;1,800;1,900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/style.css">
+<script defer src="/js/app.js"></script>
+</head>
+<body data-page="index">
+<main>
+  <section class="hero">
+    <div class="bomb-wrap">
+      <!-- Drop your own artwork at public/img/hero.png and it replaces the CSS bomb automatically -->
+      <img id="heroImg" class="bomb-img" alt="Hype bomb">
+      <div id="bombCss">
+        <div class="bomb"></div>
+        <div class="fuse"></div>
+        <div class="spark"></div>
+      </div>
+      <div class="hype-title">HYPE</div>
+    </div>
+
+    <p class="tag">BOMBSQUAD COMMUNITY</p>
+    <div class="tag-line"></div>
+
+    <nav class="btn-row">
+      <a class="btn primary" href="/join.html" data-icon="door"><span>Join</span></a>
+      <a class="btn" href="/about.html" data-icon="info"><span>About</span></a>
+      <a class="btn" href="/community.html" data-icon="users"><span>Community</span></a>
+    </nav>
+    <nav class="btn-row social">
+      <a class="btn small discord" data-link="discord" data-icon="discord"><span>Join Discord</span></a>
+      <a class="btn small telegram" data-link="telegram" data-icon="telegram"><span>Join Telegram</span></a>
+    </nav>
+    <div class="scroll-hint">SCROLL ↓</div>
+  </section>
+
+  <section class="section" id="servers-section">
+    <h2 class="reveal">Server <em>Hype Bombsquad</em></h2>
+    <p class="sub reveal">Copy the IP and port, then join from BombSquad → Gather → Friends → Address</p>
+    <div class="grid" id="servers"></div>
+  </section>
+</main>
+</body>
+</html>
