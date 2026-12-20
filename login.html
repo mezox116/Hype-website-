@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Welcome — HYPE</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;1,800;1,900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/style.css">
+<script defer src="/js/app.js"></script>
+</head>
+<body data-page="login">
+<main class="gate">
+  <div class="gate-box">
+    <div class="logo">HYPE</div>
+    <p class="t">CHOOSE HOW TO ENTER</p>
+
+    <div class="oauth">
+      <a id="gGoogle" href="/auth/google" data-icon="google"><span>Continue with Google</span></a>
+      <a id="gDiscord" href="/auth/discord" data-icon="discord" style="color:#fff"><span>Continue with Discord</span></a>
+    </div>
+
+    <div class="or">or use a Hype account</div>
+
+    <div class="tabs">
+      <button class="on" data-tab="login">Login</button>
+      <button data-tab="register">Create account</button>
+    </div>
+    <form id="form" autocomplete="on">
+      <input type="text" id="u" placeholder="Username" autocomplete="username" maxlength="20" required>
+      <input type="password" id="p" placeholder="Password" autocomplete="current-password" maxlength="100" required>
+      <button class="go" id="submit" type="submit">Login</button>
+    </form>
+    <div class="msg" id="msg"></div>
+
+    <button class="staff-link" id="staffBtn" type="button">
+      <span class="a">Login to panel hype</span>
+      <span class="b">Only staff</span>
+    </button>
+  </div>
+</main>
+
+<div class="modal" id="staffModal">
+  <div class="gate-box">
+    <h3>Staff panel</h3>
+    <p class="t" style="margin-bottom:18px">ENTER STAFF PASSWORD</p>
+    <form id="staffForm">
+      <input type="password" id="sp" placeholder="Staff password" autocomplete="off" required>
+      <button class="go" type="submit">Enter</button>
+    </form>
+    <div class="msg" id="smsg"></div>
+    <button class="close" id="sclose" type="button">Cancel</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  const $ = (s) => document.querySelector(s);
+  let mode = 'login';
+  const msg = $('#msg');
+  const params = new URLSearchParams(location.search);
+  const errs = {
+    oauth_failed: 'Sign-in failed, please try again.',
+    google_not_configured: 'Google sign-in is not set up yet.',
+    discord_not_configured: 'Discord sign-in is not set up yet.',
+  };
+  if (params.get('err')) msg.textContent = errs[params.get('err')] || 'Something went wrong.';
+
+  // already signed in? go in (staff link keeps you here)
+  fetch('/api/me').then((r) => r.ok ? r.json() : null).then((me) => {
+    if (me && !params.get('staff') && !params.get('err')) location.href = '/';
+    if (params.get('staff')) $('#staffModal').classList.add('open');
+  });
+
+  // disable OAuth buttons that the owner has not configured
+  fetch('/api/config').then((r) => r.json()).then((c) => {
+    [['google', '#gGoogle'], ['discord', '#gDiscord']].forEach(([k, sel]) => {
+      if (!c.oauth[k]) { const a = $(sel); a.classList.add('dis'); a.removeAttribute('href'); a.title = 'Not configured yet'; }
+    });
+  });
+
+  document.querySelectorAll('.tabs button').forEach((b) => b.onclick = () => {
+    mode = b.dataset.tab;
+    document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x === b));
+    $('#submit').textContent = mode === 'login' ? 'Login' : 'Create account';
+    $('#p').autocomplete = mode === 'login' ? 'current-password' : 'new-password';
+    msg.textContent = '';
+  });
+
+  $('#form').onsubmit = async (e) => {
+    e.preventDefault(); msg.className = 'msg'; msg.textContent = '';
+    try {
+      await hypeFetch(mode === 'login' ? '/api/login' : '/api/register', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: $('#u').value, password: $('#p').value }),
+      });
+      location.href = '/';
+    } catch (err) { msg.textContent = err.message; }
+  };
+
+  const modal = $('#staffModal');
+  $('#staffBtn').onclick = () => { modal.classList.add('open'); setTimeout(() => $('#sp').focus(), 50); };
+  $('#sclose').onclick = () => modal.classList.remove('open');
+  $('#staffForm').onsubmit = async (e) => {
+    e.preventDefault();
+    try {
+      await hypeFetch('/api/staff/login', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: $('#sp').value }),
+      });
+      location.href = '/staff.html';
+    } catch (err) { $('#smsg').textContent = err.message; }
+  };
+})();
+</script>
+</body>
+</html>

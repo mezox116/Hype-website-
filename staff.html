@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panel — HYPE</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;1,800;1,900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/style.css">
+<script defer src="/js/app.js"></script>
+</head>
+<body data-page="staff">
+<main>
+  <div class="page-hero"><h1>PANEL</h1><p>STAFF ONLY</p></div>
+  <div class="panel">
+
+    <h2>Servers (IP &amp; Port)</h2>
+    <form id="srvForm"><div id="srvRows"></div>
+      <button class="go" type="submit">Save</button> <span class="msg ok" id="srvMsg" style="margin-left:10px"></span>
+    </form>
+
+    <h2>Send a message to a game server</h2>
+    <div class="row3">
+      <select id="bcServer" style="padding:14px;border-radius:12px;background:#02050c;color:#fff;border:1px solid #1b2538"></select>
+      <input type="text" id="bcMsg" placeholder="Message (shown in the game)" maxlength="200">
+      <button class="go" id="bcSend" type="button" style="margin:0">Send</button>
+    </div>
+    <div class="msg ok" id="bcOut"></div>
+
+    <h2>Link the BombSquad server</h2>
+    <p class="stat" style="margin-bottom:10px">Put this key and the site address inside <b>bombsquad/hype_site_bridge.py</b> on your game server.</p>
+    <div class="keybox" id="keybox">…</div>
+
+    <h2>Discord bot</h2>
+    <p class="stat" id="botStat">…</p>
+
+    <h2>Members <span id="uc" style="color:var(--muted);font-size:14px"></span></h2>
+    <table><thead><tr><th>NAME</th><th>VIA</th><th>JOINED</th></tr></thead><tbody id="users"></tbody></table>
+  </div>
+</main>
+<script>
+(function () {
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const J = { 'Content-Type': 'application/json' };
+
+  async function load() {
+    const d = await hypeFetch('/api/staff/overview');
+    $('#srvRows').innerHTML = d.servers.map((s) => `
+      <div class="row3" data-id="${esc(s.id)}">
+        <label>${esc(s.name)} ${s.online ? '🟢' : '⚪'}</label>
+        <input type="text" class="ip" placeholder="IP" value="${esc(s.ip)}">
+        <input type="text" class="port" placeholder="Port" value="${esc(s.port)}">
+      </div>`).join('');
+    $('#bcServer').innerHTML = d.servers.map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
+    $('#keybox').textContent = `SITE_URL = ${d.siteUrl}\nBRIDGE_KEY = ${d.bridgeKey}`;
+    $('#botStat').innerHTML = `Slash commands: <b>${d.bot.commands ? 'on' : 'not configured'}</b> · Online/offline alerts: <b>${d.bot.alerts ? 'on' : 'not configured'}</b> (see README → Discord bot)`;
+    $('#uc').textContent = `(${d.userCount})`;
+    $('#users').innerHTML = d.users.map((u) =>
+      `<tr><td>${esc(u.name)}</td><td>${esc(u.provider)}</td><td>${new Date(u.created).toLocaleDateString()}</td></tr>`).join('')
+      || '<tr><td colspan="3" style="color:var(--muted)">No members yet</td></tr>';
+  }
+
+  $('#srvForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const servers = [...document.querySelectorAll('#srvRows .row3')].map((r) => ({
+      id: r.dataset.id, ip: r.querySelector('.ip').value, port: r.querySelector('.port').value }));
+    await hypeFetch('/api/staff/servers', { method: 'PUT', headers: J, body: JSON.stringify({ servers }) });
+    $('#srvMsg').textContent = 'Saved ✓'; setTimeout(() => $('#srvMsg').textContent = '', 2000);
+  };
+  $('#bcSend').onclick = async () => {
+    const message = $('#bcMsg').value.trim(); if (!message) return;
+    await hypeFetch('/api/staff/broadcast', { method: 'POST', headers: J, body: JSON.stringify({ server: $('#bcServer').value, message }) });
+    $('#bcMsg').value = ''; $('#bcOut').textContent = 'Queued — the server picks it up within ~30s';
+    setTimeout(() => $('#bcOut').textContent = '', 3000);
+  };
+  load().catch(() => { location.href = '/login.html?staff=1'; });
+})();
+</script>
+</body>
+</html>
